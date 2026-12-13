@@ -1,0 +1,12 @@
+cat << 'EOF' > .dockerignore
+__pycache__/
+*.pyc
+.git/
+.gitignore
+.venv/
+venv/
+env/
+*.ipynb
+.ipynb_checkpoints/
+README.md
+EOF

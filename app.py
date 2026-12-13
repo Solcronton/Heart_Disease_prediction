@@ -1,13 +1,25 @@
-import streamlit as st
-import pandas as pd
+from pathlib import Path
 import joblib
+import pandas as pd
+import streamlit as st
+
+st.set_page_config(page_title="Heart Disease Prediction", page_icon="❤️")
+
+BASE_DIR = Path(__file__).resolve().parent
+
+
+@st.cache_resource
+def load_artifacts():
+    model = joblib.load(BASE_DIR / "KNN_heart.pkl")
+    scaler = joblib.load(BASE_DIR / "scaler.pkl")
+    expected_columns = joblib.load(BASE_DIR / "columns.pkl")
+    return model, scaler, expected_columns
+
 
 try:
-    model = joblib.load("KNN_heart.pkl")
-    scaler = joblib.load("scaler.pkl")
-    expected_columns = joblib.load("columns.pkl")
+    model, scaler, expected_columns = load_artifacts()
 except Exception as e:
-    st.error(f"Error loading model: {e}")
+    st.error(f"Error loading model artifacts: {e}")
     st.stop()
 
 
@@ -77,9 +89,7 @@ st_slope = st.selectbox(
 
 
 if st.button("Predict"):
-
     try:
-
         raw_input = {
             "Age": age,
             "RestingBP": resting_bp,
@@ -87,37 +97,25 @@ if st.button("Predict"):
             "FastingBS": fasting_bs,
             "MaxHR": max_hr,
             "Oldpeak": oldpeak,
-
             "Sex_" + sex: 1,
             "ChestPainType_" + chest_pain: 1,
             "RestingECG_" + resting_ecg: 1,
             "ExerciseAngina_" + exercise_angina: 1,
-            "ST_Slope_" + st_slope: 1
+            "ST_Slope_" + st_slope: 1,
         }
 
-        input_df = pd.DataFrame([raw_input])
-
-        for col in expected_columns:
-            if col not in input_df.columns:
-                input_df[col] = 0
-
-        input_df = input_df[expected_columns]
-
+        input_df = pd.DataFrame([raw_input]).reindex(
+            columns=expected_columns, fill_value=0
+        )
         scaled_input = scaler.transform(input_df)
-
         prediction = model.predict(scaled_input)[0]
 
         st.write("Prediction Value:", prediction)
 
         if hasattr(model, "predict_proba"):
             probability = model.predict_proba(scaled_input)[0]
-
-            st.write(
-                f"Low Risk Probability : {probability[0]*100:.2f}%"
-            )
-            st.write(
-                f"High Risk Probability : {probability[1]*100:.2f}%"
-            )
+            st.write(f"Low Risk Probability : {probability[0]*100:.2f}%")
+            st.write(f"High Risk Probability : {probability[1]*100:.2f}%")
 
         if prediction == 1:
             st.error("⚠️ High Risk of Heart Disease")
