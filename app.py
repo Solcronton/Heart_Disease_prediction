@@ -1,6 +1,6 @@
 from pathlib import Path
 import joblib
-import pandas as pd
+from heart_model import input_frame
 import streamlit as st
 
 st.set_page_config(page_title="Heart Disease Prediction", page_icon="❤️")
@@ -10,21 +10,19 @@ BASE_DIR = Path(__file__).resolve().parent
 
 @st.cache_resource
 def load_artifacts():
-    model = joblib.load(BASE_DIR / "KNN_heart.pkl")
-    scaler = joblib.load(BASE_DIR / "scaler.pkl")
-    expected_columns = joblib.load(BASE_DIR / "columns.pkl")
-    return model, scaler, expected_columns
-
+    bundle = joblib.load(BASE_DIR / "heart_pipeline.joblib")
+    return bundle["pipeline"], bundle["metadata"]
 
 try:
-    model, scaler, expected_columns = load_artifacts()
-except Exception as e:
-    st.error(f"Error loading model artifacts: {e}")
+    model, metadata = load_artifacts()
+except Exception:
+    st.error("Model unavailable. Train the pipeline using train.py and restart the app.")
     st.stop()
 
-
-st.title("❤️ Heart Disease Prediction")
-st.write("Enter the patient's details below.")
+st.title("Heart Disease Prediction")
+st.write("Educational ML classification demo. Enter the example feature values below.")
+st.warning("Not clinically validated. Do not use this output for diagnosis, treatment or medical decisions.")
+st.caption(f"Selected model: {metadata['selected_model']} | Held-out test accuracy: {metadata['holdout']['accuracy']:.1%}")
 
 
 age = st.slider("Age", 18, 100, 40)
@@ -50,7 +48,8 @@ cholesterol = st.number_input(
     "Cholesterol",
     min_value=0,
     max_value=700,
-    value=200
+    value=200,
+    help="Use 0 if the value is unavailable; training used median imputation."
 )
 
 fasting_bs = st.selectbox(
@@ -77,7 +76,7 @@ exercise_angina = st.selectbox(
 
 oldpeak = st.slider(
     "Oldpeak",
-    0.0,
+    -3.0,
     6.5,
     1.0
 )
@@ -90,37 +89,20 @@ st_slope = st.selectbox(
 
 if st.button("Predict"):
     try:
-        raw_input = {
-            "Age": age,
-            "RestingBP": resting_bp,
-            "Cholesterol": cholesterol,
-            "FastingBS": fasting_bs,
-            "MaxHR": max_hr,
-            "Oldpeak": oldpeak,
-            "Sex_" + sex: 1,
-            "ChestPainType_" + chest_pain: 1,
-            "RestingECG_" + resting_ecg: 1,
-            "ExerciseAngina_" + exercise_angina: 1,
-            "ST_Slope_" + st_slope: 1,
-        }
-
-        input_df = pd.DataFrame([raw_input]).reindex(
-            columns=expected_columns, fill_value=0
-        )
-        scaled_input = scaler.transform(input_df)
-        prediction = model.predict(scaled_input)[0]
-
-        st.write("Prediction Value:", prediction)
-
+        raw_input = input_frame({
+            "Age": age, "Sex": sex, "ChestPainType": chest_pain,
+            "RestingBP": resting_bp, "Cholesterol": cholesterol,
+            "FastingBS": fasting_bs, "RestingECG": resting_ecg,
+            "MaxHR": max_hr, "ExerciseAngina": exercise_angina,
+            "Oldpeak": oldpeak, "ST_Slope": st_slope,
+        })
+        prediction = int(model.predict(raw_input)[0])
+        label = "Heart disease label (1)" if prediction else "No heart disease label (0)"
+        st.info(f"Model classification: {label}")
         if hasattr(model, "predict_proba"):
-            probability = model.predict_proba(scaled_input)[0]
-            st.write(f"Low Risk Probability : {probability[0]*100:.2f}%")
-            st.write(f"High Risk Probability : {probability[1]*100:.2f}%")
-
-        if prediction == 1:
-            st.error("⚠️ High Risk of Heart Disease")
-        else:
-            st.success("✅ Low Risk of Heart Disease")
-
-    except Exception as e:
-        st.error(f"Prediction Error: {e}")
+            index = list(model.classes_).index(1)
+            score = float(model.predict_proba(raw_input)[0][index])
+            st.metric("Model score for class 1", f"{score:.1%}")
+            st.caption("An experimental model score, not an individual medical risk estimate.")
+    except (ValueError, TypeError):
+        st.error("The feature values could not be processed. Check your inputs and try again.")

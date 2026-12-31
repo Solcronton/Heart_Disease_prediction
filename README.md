@@ -1,112 +1,84 @@
-# ❤️ Heart Disease Prediction Using Machine Learning
+# Heart Disease Prediction Using Machine Learning
 
-An educational machine learning application that predicts heart disease classification from clinical and demographic features. The project combines exploratory data analysis, feature preprocessing, model comparison, and an interactive Streamlit interface.
-
-## Project Overview
-
-- Binary classification using K-Nearest Neighbors (KNN)
-- Comparison of five supervised learning algorithms
-- Interactive predictions using Streamlit
-- Saved preprocessing and model artifacts
-- Docker support for containerized deployment
+An educational binary classification application built with Scikit-learn and Streamlit. The model compares five algorithms using stratified cross-validation, selects the best training-CV F1, and evaluates the selected model on a separate held-out set. **Not clinically validated; never use for diagnosis or medical decisions.**
 
 ## Dataset
 
-The training notebook uses a dataset of 918 records with 11 input features and one binary target (`HeartDisease`).
+918 records and 11 features. The target, `HeartDisease`, is 0 or 1. Inputs include age, sex, chest pain type, resting BP, cholesterol, fasting blood sugar, resting ECG, max heart rate, exercise angina, oldpeak and ST slope. Zero resting BP/cholesterol values are treated as missing measurements.
 
-| Feature | Description |
-|---|---|
-| Age | Age in years |
-| Sex | Recorded sex |
-| ChestPainType | Chest pain category |
-| RestingBP | Resting blood pressure |
-| Cholesterol | Serum cholesterol |
-| FastingBS | Fasting blood sugar indicator |
-| RestingECG | Resting ECG result |
-| MaxHR | Maximum heart rate |
-| ExerciseAngina | Exercise-induced angina |
-| Oldpeak | ST depression |
-| ST_Slope | Exercise ST segment slope |
+The dataset is not distributed with the repository. Get your authorized copy of the original `heart.csv` file before retraining. The bundled model can run without the dataset.
 
-Target: 0 = no heart disease label; 1 = heart disease label.
+## Reproducible workflow
 
-## Machine Learning Workflow
+- Stratified 80/20 split: 734 training and 184 held-out records, seed 42.
+- All learned imputation, one-hot encoding and scaling run inside one Scikit-learn `Pipeline`, fitted only on training folds.
+- Compare five classifiers using five-fold stratified CV on the training set only. Select by mean F1 with ROC AUC as tiebreaker.
+- Fit the selected pipeline on the full training split, then evaluate once on the held-out test set.
+- Save the complete preprocessing and model pipeline as one artifact. Streamlit passes raw input feature names directly to the same pipeline.
 
-1. Data exploration and preprocessing
-2. One-hot encoding of categorical features
-3. Feature analysis and selection
-4. Train-test splitting
-5. Feature scaling
-6. Model comparison
-7. Model serialization and Streamlit inference
+## Evaluation
 
-## Model Evaluation
+Training cross-validation (mean of five folds):
 
-The existing notebook records these preliminary results:
+| Model | Accuracy | F1 | ROC AUC |
+|---|---:|---:|---:|
+| Logistic Regression | 84.74% | 0.863 | 0.922 |
+| KNN | 84.47% | 0.864 | 0.897 |
+| Gaussian Naive Bayes | 84.74% | 0.861 | 0.909 |
+| Decision Tree | 80.92% | 0.829 | 0.852 |
+| SVM (RBF) | 85.83% | 0.877 | 0.917 |
 
-| Algorithm | Accuracy | F1 Score |
-|---|---:|---:|
-| Logistic Regression | 87.26% | 88.80% |
-| KNN | 86.79% | 88.43% |
-| Gaussian Naive Bayes | 85.85% | 87.29% |
-| Decision Tree | 77.36% | 78.95% |
-| SVM (RBF) | 85.38% | 87.24% |
+Selected: **SVM (RBF)**.
 
-**Evaluation limitation:** The current notebook fits preprocessing on the test data. These historical scores must be re-evaluated using a leakage-free pipeline before being treated as reliable. The application currently uses the saved KNN model.
+| Held-out test metric | Value |
+|---|---:|
+| Accuracy | 87.50% |
+| F1 | 0.891 |
+| Precision | 0.862 |
+| Recall | 0.922 |
+| ROC AUC | 0.942 |
 
-## Repository Structure
+Confusion matrix (rows = true label, columns = prediction): `[[67, 15], [8, 94]]`.
 
-```text
-Heart_Disease_prediction/
-├── Heart_Disease_Project.ipynb   # Training and evaluation
-├── app.py                       # Streamlit application
-├── KNN_heart.pkl                # Trained KNN model
-├── scaler.pkl                   # Saved scaler
-├── columns.pkl                  # Expected feature columns
-├── requirements.txt             # Python dependencies
-├── Dockerfile                   # Container configuration
-└── README.md
+These results are for this specific dataset and split. They are not evidence of clinical validity or performance on a different population. Previous notebook scores were provisional because of test-set leakage; they are not directly comparable to this corrected evaluation. See `metrics.json` for full fold statistics.
+
+## Run locally
+
+```bash
+git clone https://github.com/Solcronton/Heart_Disease_prediction.git
+cd Heart_Disease_prediction
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-## Getting Started
+Open http://localhost:8501. Python 3.12 is recommended.
 
-Python 3.12 is the version specified in the Dockerfile.
+### Retrain and test
 
-    git clone https://github.com/Solcronton/Heart_Disease_prediction.git
-    cd Heart_Disease_prediction
-    python -m pip install -r requirements.txt
-    python -m streamlit run app.py
+```bash
+python train.py --data heart.csv
+python -m unittest discover -s tests -v
+```
 
-Open http://localhost:8501 in your browser.
+The notebook `Heart_Disease_Project.ipynb` calls the same reproducible training function. The script produces `heart_pipeline.joblib` and `metrics.json`.
 
-To rebuild the model, obtain the original dataset as `Heart.csv` and place it beside the training notebook. The dataset is not currently included in this repository.
+### Docker
 
-## Run With Docker
+```bash
+docker build -t heart-disease-prediction .
+docker run --rm -p 8501:8501 heart-disease-prediction
+```
 
-    docker build -t heart-disease-prediction .
-    docker run --rm -p 8501:8501 heart-disease-prediction
+## Repository structure
 
-Open http://localhost:8501.
-
-## Technologies
-
-Python · Pandas · NumPy · Scikit-learn · Joblib · Streamlit · Docker
-
-## Future Improvements
-
-- Use a single train-only preprocessing pipeline
-- Add stratified cross-validation and confusion matrices
-- Verify inference matches training transformations
-- Add reproducible dataset instructions and automated tests
-- Deploy a public educational demo
-
-## Disclaimer
-
-This project is for educational and research purposes only. It is not clinically validated and must not be used to diagnose patients or make medical decisions.
+- `heart_model.py` – feature schema and shared preprocessing/model pipeline
+- `train.py` – model selection and leakage-free evaluation
+- `metrics.json` – reproducible performance report
+- `heart_pipeline.joblib` – fitted pipeline and evaluation metadata
+- `app.py` – educational Streamlit interface
+- `Heart_Disease_Project.ipynb` – notebook entry point
+- `tests/` – regression tests for preprocessing and inference
 
 ## Author
 
-**Harshith Kumar Chitluri**
-B.Tech CSE, IIIT Bhagalpur | Aspiring AI/ML Engineer
-
-GitHub: https://github.com/Solcronton
+**Harshith Kumar Chitluri** · B.Tech CSE, IIIT Bhagalpur · [GitHub](https://github.com/Solcronton)
