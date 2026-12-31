@@ -1,0 +1,73 @@
+{
+  "dataset_rows": 918,
+  "train_rows": 734,
+  "test_rows": 184,
+  "random_seed": 42,
+  "selection": "highest mean 5-fold training CV F1; ROC AUC tiebreak",
+  "selected_model": "SVM (RBF)",
+  "cross_validation": [
+    {
+      "model": "Logistic Regression",
+      "cv_accuracy_mean": 0.8474326716988166,
+      "cv_f1_mean": 0.8633266489459412,
+      "cv_roc_auc_mean": 0.9219880410666319,
+      "cv_accuracy_std": 0.029894453595699214,
+      "cv_f1_std": 0.022620335961853966,
+      "cv_roc_auc_std": 0.033717794467459906
+    },
+    {
+      "model": "KNN",
+      "cv_accuracy_mean": 0.8447022644674307,
+      "cv_f1_mean": 0.8636573111208186,
+      "cv_roc_auc_mean": 0.8974643313125696,
+      "cv_accuracy_std": 0.03418984852723678,
+      "cv_f1_std": 0.026134184732541216,
+      "cv_roc_auc_std": 0.026004673385998187
+    },
+    {
+      "model": "Gaussian Naive Bayes",
+      "cv_accuracy_mean": 0.8474326716988166,
+      "cv_f1_mean": 0.8606797290759556,
+      "cv_roc_auc_mean": 0.9086885392034443,
+      "cv_accuracy_std": 0.02030757021487707,
+      "cv_f1_std": 0.015214326393715628,
+      "cv_roc_auc_std": 0.044029781566634056
+    },
+    {
+      "model": "Decision Tree",
+      "cv_accuracy_mean": 0.8092256080514397,
+      "cv_f1_mean": 0.8289787715258369,
+      "cv_roc_auc_mean": 0.8517475358125765,
+      "cv_accuracy_std": 0.03545149261707882,
+      "cv_f1_std": 0.03274010685739459,
+      "cv_roc_auc_std": 0.04636780052937702
+    },
+    {
+      "model": "SVM (RBF)",
+      "cv_accuracy_mean": 0.8583356630323362,
+      "cv_f1_mean": 0.8770090100858186,
+      "cv_roc_auc_mean": 0.9166157439870176,
+      "cv_accuracy_std": 0.04083012792978865,
+      "cv_f1_std": 0.031420790986550665,
+      "cv_roc_auc_std": 0.0325663286611631
+    }
+  ],
+  "holdout": {
+    "accuracy": 0.875,
+    "f1": 0.8909952606635071,
+    "precision": 0.8623853211009175,
+    "recall": 0.9215686274509803,
+    "roc_auc": 0.9421329507412722,
+    "confusion_matrix": [
+      [
+        67,
+        15
+      ],
+      [
+        8,
+        94
+      ]
+    ]
+  },
+  "sklearn_version": "1.8.0"
+}
